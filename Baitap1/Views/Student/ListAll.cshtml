@@ -1,11 +1,11 @@
-﻿@model IEnumerable<Baitap1.Models.Student> 
+@model IEnumerable<Baitap1.Models.Domain.Student> 
 
 <h1>Thông tin sinh viên lớp K19</h1>
 <table class="table">
     <tr>
         <th>STT</th>
         <th>Tên</th>
-        <th>Tuổi</th>
+        <th>Ngày sinh</th>
         <th>Giới tính</th>
         <th>Hình ảnh</th>
     </tr>
@@ -15,7 +15,7 @@
         <tr>
             <td>@item.Id</td>
             <td>@item.Name</td>
-            <td>@item.Age</td>
+            <td>@item.Birth</td>
 
             @if (item.Gender == true)
             {

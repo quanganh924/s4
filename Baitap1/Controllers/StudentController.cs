@@ -1,83 +1,147 @@
-﻿using Baitap1.Models;
+﻿using Baitap1.Data;
+using Baitap1.Models.Domain;
+using Baitap1.Models.ViewModel;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Baitap1.Models.Repository;
 
 namespace Baitap1.Controllers
 {
     public class StudentController : Controller
     {
-        public IActionResult ListAll()
+        private readonly IStudentRepository studentRepository;
+
+        public StudentController(IStudentRepository studentRepository)
         {
-            // Goi model -> ket noi CSDL lay thong tin sinh vien
-            List<Student> ListStudents = new List<Student>()
+            this.studentRepository = studentRepository;
+        }
+
+        public IActionResult GetAll()
+        {
+            var allStudent = studentRepository.GetAll();
+            return View(allStudent);
+        }
+
+        public IActionResult GetStudentById(int id)
+        {
+            var student = studentRepository.GetById(id);
+            if (student == null)
             {
-                new Student{ Id = 1, Name = "Đức Đạt", Age = 19, Gender = true, ImgUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxBWVQ0dDIcviaXW6DyFP4t5IxXOHE83zGBEyGoDZinHlvIkss&s", Des = "Mô tả thông tin sinh viên" },
-                new Student{ Id = 2, Name = "Thùy Trâm", Age = 25, Gender = false, ImgUrl = "https://clipart-library.com/img/1421105.png", Des = "Mô tả thông tin sinh viên" },
-                new Student{ Id = 3, Name = "Nhã Phương", Age = 23, Gender = false, ImgUrl = "https://clipart-library.com/img/1421105.png", Des = "Mô tả thông tin sinh viên" },
-                new Student{ Id = 4, Name = "Thanh Viễn", Age = 20, Gender = true, ImgUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxBWVQ0dDIcviaXW6DyFP4t5IxXOHE83zGBEyGoDZinHlvIkss&s", Des = "Mô tả thông tin sinh viên" },
-                new Student{ Id = 5, Name = "Hoàng Việt", Age = 19, Gender = true, ImgUrl = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxBWVQ0dDIcviaXW6DyFP4t5IxXOHE83zGBEyGoDZinHlvIkss&s", Des = "Mô tả thông tin sinh viên" }
+                return NotFound();
+            }
+            return View(student);
+        }
+
+        [HttpGet]
+        public IActionResult AddStudent()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult AddStudent(VMStudent model)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    bool GenderData;
+                    if (model.Gender == "male")
+                        GenderData = true;
+                    else GenderData = false;
+
+                    var student = new Student()
+                    {
+                        Name = model.Name,
+                        Birth = model.Birth,
+                        Gender = GenderData,
+                        ImgUrl = model.ImgUrl,
+                        Mssv = model.Mssv,
+                        Description = model.Description
+                    };
+
+                    studentRepository.Add(student);
+                    return RedirectToAction("GetAll");
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["errorMessage"] = ex.Message;
+            }
+            return View(model);
+        }
+
+        [HttpGet]
+        public IActionResult EditStudentById(int id)
+        {
+            var student = studentRepository.GetById(id);
+            if (student == null)
+            {
+                TempData["errorMessage"] = "Student not found";
+                return RedirectToAction("GetAll");
+            }
+
+            var vmStudent = new VMStudent()
+            {
+                Name = student.Name,
+                Birth = student.Birth,
+                Mssv = student.Mssv,
+                Gender = student.Gender ? "male" : "female",
+                Description = student.Description,
+                ImgUrl = student.ImgUrl
             };
 
-            return View(ListStudents);
-        }
-        public ContentResult Index()
-        {
-            return new ContentResult()
-            {
-                Content = "Welcome to Student page",
-                ContentType = "text/plain"
-            };
-        }
-        [Route("File/Download-file")]
-        public FileResult Indexs()
-        {
-            return File("/linq.pdf", "application/pdf");
-        }
-        [Route("Student/List")]
-        public IActionResult ListOnlyStudent()
-        {
-            if (!Request.Query.ContainsKey("id"))
-            {
-                return BadRequest("Student ID is not provided");
-            }
-
-            int id = Convert.ToInt32(Request.Query["id"]);
-            if (id < 1 || id > 1000)
-            {
-                return NotFound("Student Id not match");
-            }
-            return Content("Thong tin sinh vien:" + id, "text/html");
-        }
-        public string ListOnlyOne()
-        {
-            return "Liệt kê một sinh viên có id cụ thể";
-        }
-        public string EditStudent()
-        {
-            return "Chỉnh sửa thông tin một sinh viên có id cụ thể";
-        }
-        public IActionResult ListOnlyStudent([FromQuery] int? id)
-        {
-            if (!id.HasValue)
-            {
-                return BadRequest("Student ID is not provided");
-            }
-
-            return Content($"Thong tin sinh vien {id}");
-        }
-        [Route("Edit-student")]
-        public IActionResult EditStudents()
-        {
-            //return RedirectToAction("Index","Home");//chuyển hướng về Controller=Home, action=Index
-            return LocalRedirect("~/Home/Index");
-        }
-        public string AddStudent()
-        {
-            return "Thêm thông tin một sinh viên ";
+            ViewBag.StudentId = id;
+            return View(vmStudent);
         }
 
-        public string DelStudent()
+        [HttpPost]
+        public IActionResult EditStudentById(int id, VMStudent model)
         {
-            return "Xóa thông tin một sinh viên";
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    bool GenderData;
+                    if (model.Gender == "male")
+                        GenderData = true;
+                    else GenderData = false;
+
+                    var student = new Student()
+                    {
+                        Id = id,
+                        Name = model.Name,
+                        Birth = model.Birth,
+                        Gender = GenderData,
+                        ImgUrl = model.ImgUrl,
+                        Mssv = model.Mssv,
+                        Description = model.Description
+                    };
+
+                    studentRepository.Update(student);
+                    return RedirectToAction("GetAll");
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["errorMessage"] = ex.Message;
+            }
+
+            ViewBag.StudentId = id;
+            return View(model);
+        }
+
+        public IActionResult DeleteStudentById(int id)
+        {
+            try
+            {
+                studentRepository.Delete(id);
+            }
+            catch (Exception ex)
+            {
+                TempData["errorMessage"] = ex.Message;
+            }
+            return RedirectToAction("GetAll");
         }
     }
 }
